@@ -347,6 +347,13 @@ static void *usb_thread(void *arg) {
           for (int i = 0; i < 8; i++) k |= (uint64_t)buf[i] << (8 * i);
           dv->keys = k;
         }
+      } else if (dv->vid == 0x10c4 && dv->pid == 0x8108 && got >= 6) {
+        dv->buttons = buf[0];
+        int16_t dx = (int16_t)((buf[1] | ((buf[2] & 0x0F) << 8)) << 4) >> 4;
+        int16_t dy = (int16_t)(((buf[2] >> 4) | (buf[3] << 4)) << 4) >> 4;
+        __sync_fetch_and_add(&g_mdx, dx);
+        __sync_fetch_and_add(&g_mdy, dy);
+        __sync_fetch_and_add(&g_wheel, (int8_t)buf[4]);
       } else if (dv->boot) {
         if (got >= 3) {
           dv->buttons = buf[0];
@@ -355,6 +362,7 @@ static void *usb_thread(void *arg) {
           if (got >= 4) __sync_fetch_and_add(&g_wheel, (int8_t)buf[3]);
         }
       } else {
+
         const uint8_t *data = buf;
         int len = got;
         if (dv->fmt.uses_ids) {
