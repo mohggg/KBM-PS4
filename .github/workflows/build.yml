@@ -61,7 +61,7 @@ jobs:
         run: |
           export PATH="/opt/pacbrew/ps4/openorbis/bin/linux:$PATH"
           sed -i 's/head -40/head -40 || true/' app/build.sh
-          KBM_APP_VERSION=00.11 bash -x app/build.sh clean
+          KBM_APP_VERSION=00.11 bash -x app/build.sh clean || { tail -n 60 /home/runner/ps4kit-build/logs/kbm-app-build.log; exit 1; }
       - name: Upload PKG Artifact
         uses: actions/upload-artifact@v4
         with:
