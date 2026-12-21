@@ -53,10 +53,12 @@ jobs:
             bash "$f" || true
           done
           ls -la "$HOME/ps4-kit/toolchain" /opt/pacbrew/ps4/openorbis
-                    if [ ! -f "$HOME/ps4kit-build/sysroot/lib/libsmb2.a" ]; then
-            mkdir -p "$HOME/ps4kit-build/sysroot/lib"
-            llvm-ar-21 rcs "$HOME/ps4kit-build/sysroot/lib/libsmb2.a"
-          fi
+                              mkdir -p "$HOME/ps4kit-build/sysroot/lib"
+          for lib in libsmb2.a libnfs.a libarchive.a libcurl.a libmbedtls.a libmbedx509.a libmbedcrypto.a; do
+            if [ ! -f "$HOME/ps4kit-build/sysroot/lib/$lib" ]; then
+              llvm-ar-21 rcs "$HOME/ps4kit-build/sysroot/lib/$lib"
+            fi
+          done
                     if [ ! -f /opt/pacbrew/ps4/openorbis/cmake/ps4.cmake ]; then
             sudo mkdir -p /opt/pacbrew/ps4/openorbis/cmake
             printf 'set(CMAKE_SYSTEM_NAME Generic)\nset(CMAKE_SYSTEM_PROCESSOR x86_64)\nset(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)\nset(CMAKE_C_COMPILER clang-21)\nset(CMAKE_CXX_COMPILER clang++-21)\nset(CMAKE_ASM_COMPILER clang-21)\nset(CMAKE_AR llvm-ar-21)\nset(CMAKE_RANLIB llvm-ranlib-21)\nset(CMAKE_LINKER ld.lld-21)\n' | sudo tee /opt/pacbrew/ps4/openorbis/cmake/ps4.cmake >/dev/null
