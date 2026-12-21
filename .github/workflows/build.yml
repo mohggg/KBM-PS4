@@ -43,6 +43,7 @@ jobs:
           sudo ln -sf "$(which clang)" /usr/local/bin/clang-21
           sudo ln -sf "$(which clang++)" /usr/local/bin/clang++-21
           bash "$HOME/ps4-kit/toolchain/prepare-sysroot.sh"
+          chmod +x "$HOME/ps4-kit/toolchain/"*.sh
           bash "$HOME/ps4-kit/toolchain/build-libcxx.sh"
 
       - name: Build KBM-PS4 PKG
