@@ -330,7 +330,7 @@ void refresh_profiles() {
     mkdir(P("/data/kbm/profiles").c_str(), 0777);
     std::string prevName = (g_profSel >= 0 && g_profSel < static_cast<int>(g_profiles.size())) ? g_profiles[g_profSel].name : "";
     g_profiles.clear();
-    DIR *dir = opendir(P("/data/kbm/profiles").c_str());
+    auto *dir = opendir(P("/data/kbm/profiles").c_str());
     if (dir) {
         struct dirent *ent;
         while ((ent = readdir(dir)) != nullptr) {
