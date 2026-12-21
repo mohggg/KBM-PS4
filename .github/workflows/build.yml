@@ -42,8 +42,9 @@ jobs:
           export OPENORBIS=/opt/pacbrew/ps4/openorbis
           sudo ln -sf "$(which clang)" /usr/local/bin/clang-21
           sudo ln -sf "$(which clang++)" /usr/local/bin/clang++-21
+          sudo ln -sf "$(which ld.lld)" /usr/local/bin/ld.lld-21
+          sudo chmod -R +x /opt/pacbrew/ps4/openorbis/bin "$HOME/ps4-kit/toolchain"
           bash "$HOME/ps4-kit/toolchain/prepare-sysroot.sh"
-          chmod +x "$HOME/ps4-kit/toolchain/"*.sh
           bash "$HOME/ps4-kit/toolchain/build-libcxx.sh"
 
       - name: Build KBM-PS4 PKG
