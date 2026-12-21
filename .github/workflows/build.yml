@@ -19,8 +19,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential cmake ninja-build clang lld llvm python3 curl git unzip xz-utils zstd
           sudo mkdir -p /opt/pacbrew/ps4
-          gh release download v0.5.3 -R OpenOrbis/OpenOrbis-PS4-Toolchain -p "*Linux*.tar.gz" -D /tmp
-          sudo tar -xzf /tmp/*Linux*.tar.gz -C /opt/pacbrew/ps4
+          gh release download v0.5.3 -R OpenOrbis/OpenOrbis-PS4-Toolchain -p "*.tar.gz" -D /tmp
+          sudo tar -xzf /tmp/*.tar.gz -C /opt/pacbrew/ps4
           if [ ! -d /opt/pacbrew/ps4/openorbis ]; then
             sudo mv /opt/pacbrew/ps4/OpenOrbis* /opt/pacbrew/ps4/openorbis
           fi
