@@ -62,7 +62,14 @@ jobs:
 
       - name: Build KBM-PS4 PKG
         run: |
-          KBM_APP_VERSION=00.11 bash app/build.sh clean
+       for s in "$HOME/ps4-kit/toolchain/"*.sh; do
+         case "$(basename "$s")" in
+           prepare-sysroot.sh|build-libcxx.sh) continue ;;
+           *) bash "$s" || true ;;
+         esac
+       done
+       ls -la "$HOME/ps4kit-build/host-tools/bin" /opt/pacbrew/ps4/openorbis/bin
+       KBM_APP_VERSION=00.11 bash -x app/build.sh clean
 
       - name: Upload PKG Artifact
         uses: actions/upload-artifact@v4
