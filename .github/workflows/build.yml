@@ -30,6 +30,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh repo clone Scene-Collective/ps4-payload-sdk "$HOME/ps4-payload-sdk" -- --depth=1
+          make -C "$HOME/ps4-payload-sdk/libPS4"
           cd kbm
           PS4SDK="$HOME/ps4-payload-sdk" make
 
