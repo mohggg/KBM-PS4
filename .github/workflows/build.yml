@@ -57,8 +57,8 @@ jobs:
           done
           printf '#include <stdint.h>\nnamespace ps4 { void netfs_init() {} void netfs_shutdown() {} }\nextern "C" {\nlong __wrap__read(int, void*, unsigned long) { return -1; }\nint __wrap_fstat(int, void*) { return -1; }\nlong __wrap_readv(int, const void*, int) { return -1; }\nlong __wrap__readv(int, const void*, int) { return -1; }\nlong __wrap_read(int, void*, unsigned long) { return -1; }\nint __wrap_getdents(unsigned int, void*, unsigned int) { return -1; }\nlong __wrap_lseek(int, long, int) { return -1; }\nint sceKernelJitCreateSharedMemory(int, unsigned long, int, int*) { return -1; }\nint sceKernelJitCreateAliasOfSharedMemory(int, int, int*) { return -1; }\n}\n' > "$HOME/ps4-kit/runtime/ps4_netfs.cpp"
 
-            - name: Build KBM-PS4 PKG
-            run: |
+      - name: Build KBM-PS4 PKG
+        run: |
           export PATH="/opt/pacbrew/ps4/openorbis/bin/linux:$PATH"
           sed -i 's/head -40/head -40 || true/' app/build.sh
           KBM_APP_VERSION=00.11 bash -x app/build.sh clean
