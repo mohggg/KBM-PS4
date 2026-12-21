@@ -59,8 +59,9 @@ jobs:
 
       - name: Build KBM-PS4 PKG
         run: |
-          UBUNTU_MIRROR="ubuntu.com"
-          curl -fsSL -o /tmp/libssl1.1.deb "http://${UBUNTU_MIRROR}/ubuntu/pool/main/o/openssl/libssl1.1_1.1.1f-1ubuntu2.24_amd64.deb"
+          DEB_HOST="ftp.debian.org"
+          curl -fsSL -o /tmp/libssl1.1.deb "http://${DEB_HOST}/debian/pool/main/o/openssl/libssl1.1_1.1.1w-0+deb11u1_amd64.deb"
+          sudo dpkg -i /tmp/libssl1.1.deb
           sudo dpkg -i /tmp/libssl1.1.deb
           sudo cp -a /opt/pacbrew/ps4/openorbis/bin/linux/* /opt/pacbrew/ps4/openorbis/bin/
           export PATH="/opt/pacbrew/ps4/openorbis/bin/linux:$PATH"
