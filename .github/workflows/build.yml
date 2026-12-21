@@ -55,7 +55,7 @@ jobs:
           bash "$HOME/ps4-kit/toolchain/build-libcxx.sh"
           ls -la "$HOME/ps4-kit" "$HOME/ps4-kit/toolchain"
           mkdir -p "$HOME/ps4kit-build/sysroot/lib" "$HOME/ps4kit-build/sysroot/include/smb2" "$HOME/ps4kit-build/sysroot/include/nfsc"
-          touch "$HOME/ps4kit-build/sysroot/include/smb2/libsmb2.h" "$HOME/ps4kit-build/sysroot/include/nfsc/libnfs.h"
+          touch "$HOME/ps4kit-build/sysroot/include/smb2/smb2.h" "$HOME/ps4kit-build/sysroot/include/smb2/libsmb2.h" "$HOME/ps4kit-build/sysroot/include/nfsc/libnfs.h"
           for lib in libsmb2.a libnfs.a libarchive.a libcurl.a libmbedtls.a libmbedx509.a libmbedcrypto.a; do
             if [ ! -f "$HOME/ps4kit-build/sysroot/lib/$lib" ]; then
               llvm-ar-21 rcs "$HOME/ps4kit-build/sysroot/lib/$lib"
