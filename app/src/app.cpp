@@ -296,8 +296,9 @@ std::string sanitize_profile_name(const std::string &raw) {
     return out;
 }
 
-std::string profile_file_path(const std::string &name) {
-    return P("/data/kbm/profiles/" + name + ".ini");
+    std::string profile_file_path(const std::string &name) {
+    std::string s = "/data/kbm/profiles/" + name + ".ini";
+    return P(s.c_str());
 }
 
 bool profile_exists(const std::string &name) {
@@ -323,9 +324,9 @@ std::string unique_profile_name(const std::string &base) {
     }
     return base;
 }
-
+#undef DIR
 void refresh_profiles() {
-    mkdir(P(DIR).c_str(), 0777);
+    mkdir(P("/data/kbm").c_str(), 0777);
     mkdir(P("/data/kbm/profiles").c_str(), 0777);
     std::string prevName = (g_profSel >= 0 && g_profSel < static_cast<int>(g_profiles.size())) ? g_profiles[g_profSel].name : "";
     g_profiles.clear();
@@ -364,7 +365,7 @@ void refresh_profiles() {
     }
     g_profScroll = std::max(0, std::min(g_profScroll, std::max(0, static_cast<int>(g_profiles.size()) - 7)));
 }
-
+#define DIR "/data/kbm"
 void write_profile_exact(const std::string &name, bool isOverwrite) {
     static char buf[16384];
     const int n = format_settings(&g_set, buf, sizeof(buf));
@@ -416,28 +417,7 @@ void load_selected_profile() {
     toast("Loaded \"" + nm + "\" (not started)");
 }
 
-void osk_open(const std::string &initial) {
-    g_osk.back = g_focus;
-    g_osk.open = true;
-    g_osk.text = initial;
-    g_focus = -1;
-}
 
-void osk_close() {
-    g_osk.open = false;
-    g_focus = g_osk.back;
-}
-
-void save_dlg_open() {
-    g_saveDlg.back = g_focus;
-    g_saveDlg.open = true;
-    g_focus = -1;
-}
-
-void save_dlg_close() {
-    g_saveDlg.open = false;
-    g_focus = g_saveDlg.back;
-}
 
 // ---- commands to the converter ----
 double g_cmdQuietUntil = 0;
@@ -2171,6 +2151,29 @@ void devices() {
     hint_glyph(x, 1038, 2, "Back");
     hint_keys(x, 1038, "L1", "R1", "Switch screen");
 }
+void osk_open(const std::string &initial) {
+    g_osk.back = g_focus;
+    g_osk.open = true;
+    g_osk.text = initial;
+    g_focus = -1;
+}
+
+void osk_close() {
+    g_osk.open = false;
+    g_focus = g_osk.back;
+}
+
+void save_dlg_open() {
+    g_saveDlg.back = g_focus;
+    g_saveDlg.open = true;
+    g_focus = -1;
+}
+
+void save_dlg_close() {
+    g_saveDlg.open = false;
+    g_focus = g_saveDlg.back;
+}
+
 // ---- Profiles ----
 enum {
     ID_PROF_LOAD = 2100,
@@ -2295,7 +2298,7 @@ void profiles() {
 }
 
 void save_choice_dialog() {
-    rect(0, 0, W, H, 0xCC0A0E14);
+    rect(0, 0, W, H, C(0x0A0E14, 204));
     const float mw = 760, mh = 390, mx = (W - mw) / 2, my = (H - mh) / 2;
     panel(mx, my, mw, mh, 24, PANEL, BORDER);
     text(BOLD, 30, mx + 36, my + 56, "Save profile changes", C(TEXT));
@@ -2319,7 +2322,7 @@ void save_choice_dialog() {
 }
 
 void osk_dialog() {
-    rect(0, 0, W, H, 0xCC0A0E14);
+    rect(0, 0, W, H, C(0x0A0E14, 204));
     const float mw = 1120, mh = 640, mx = (W - mw) / 2, my = (H - mh) / 2;
     panel(mx, my, mw, mh, 24, PANEL, BORDER);
     text(BOLD, 30, mx + 36, my + 54, "Name your new profile", C(TEXT));
