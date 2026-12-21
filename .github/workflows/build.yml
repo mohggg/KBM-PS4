@@ -58,8 +58,7 @@ jobs:
           for lib in libsmb2.a libnfs.a libarchive.a libcurl.a libmbedtls.a libmbedx509.a libmbedcrypto.a; do
             llvm-ar-21 rcs "$HOME/ps4kit-build/sysroot/lib/$lib"
           done
-            printf '#include <stdint.h>\nnamespace ps4 { void netfs_init() {} void netfs_shutdown() {} }\nextern "C" {\nlong __wrap__read(int, void*, unsigned long) { return -1; }\nint __wrap_fstat(int, void*) { return -1; }\nlong __wrap_readv(int, const void*, int) { return -1; }\nlong __wrap_read(int, void*, unsigned long) { return -1; }\nint __wrap_getdents(unsigned int, void*, unsigned int) { return -1; }\nlong __wrap_lseek(int, long, int) { return -1; }\nint sceKernelJitCreateSharedMemory(int, unsigned long, int, int*) { return -1; }\nint sceKernelJitCreateAliasOfSharedMemory(int, int, int*) { return -1; }\n}\n' > "$HOME/ps4-kit/runtime/ps4_netfs.cpp"
-
+            printf '#include <stdint.h>\nnamespace ps4 { void netfs_init() {} void netfs_shutdown() {} }\nextern "C" {\nlong __wrap__read(int, void*, unsigned long) { return -1; }\nint __wrap_fstat(int, void*) { return -1; }\nlong __wrap_readv(int, const void*, int) { return -1; }\nlong __wrap__readv(int, const void*, int) { return -1; }\nlong __wrap_read(int, void*, unsigned long) { return -1; }\nint __wrap_getdents(unsigned int, void*, unsigned int) { return -1; }\nlong __wrap_lseek(int, long, int) { return -1; }\nint sceKernelJitCreateSharedMemory(int, unsigned long, int, int*) { return -1; }\nint sceKernelJitCreateAliasOfSharedMemory(int, int, int*) { return -1; }\n}\n' > "$HOME/ps4-kit/runtime/ps4_netfs.cpp"
 
       - name: Build KBM-PS4 PKG
         run: |
