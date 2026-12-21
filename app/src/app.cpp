@@ -15,6 +15,7 @@
 #include <cstring>
 #include <ctime>
 #include <deque>
+#include <dirent.h>
 #include <fcntl.h>
 #include <initializer_list>
 #include <netinet/in.h>
@@ -51,8 +52,9 @@ constexpr float MX = 412, MW = 1436;  // the main column
 constexpr uint32_t P_UP = 0x10, P_RIGHT = 0x20, P_DOWN = 0x40, P_LEFT = 0x80, P_L2 = 0x100, P_R2 = 0x200, P_L1 = 0x400,
                    P_R1 = 0x800, P_TRI = 0x1000, P_CIRCLE = 0x2000, P_CROSS = 0x4000, P_SQUARE = 0x8000, P_OPTIONS = 0x8;
 
-enum Screen { HOME, BINDINGS, MOUSE, TESTER, DEVICES, NSCREENS };
-const char *SCREEN_NAME[NSCREENS] = {"Home", "Bindings", "Mouse", "Tester", "Devices"};
+enum Screen { HOME, BINDINGS, MOUSE, TESTER, DEVICES, PROFILES, NSCREENS };
+const char *SCREEN_NAME[NSCREENS] = {"Home", "Bindings", "Mouse", "Tester", "Devices", "Profiles"};
+
 
 std::string g_app0, g_data;
 std::string P(const char *p) { return g_data + p; }
@@ -254,6 +256,187 @@ void poll_settings() {
         if (read_text(P("/data/kbm/config.ini"), t, 16384) && text_hash(t.c_str()) != g_cfgHash)
             load_settings();
     }
+}
+// ---- profiles, save-mode prompt & virtual keyboard ----
+struct ProfileEntry {
+    std::string name;
+    int cm = 0;
+    int binds = 0;
+};
+
+struct SaveChoiceDlg {
+    bool open = false;
+    int back = -1;
+} g_saveDlg;
+
+struct NameOsk {
+    bool open = false;
+    int back = -1;
+    std::string text;
+} g_osk;
+
+std::vector<ProfileEntry> g_profiles;
+std::string g_loadedProfile;
+int g_profSel = 0;
+int g_profScroll = 0;
+
+std::string sanitize_profile_name(const std::string &raw) {
+    std::string out;
+    for (char c : raw) {
+        if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') ||
+            c == '-' || c == '_' || c == ' ' || c == '(' || c == ')')
+            out.push_back(c);
+    }
+    while (!out.empty() && out.front() == ' ')
+        out.erase(out.begin());
+    while (!out.empty() && out.back() == ' ')
+        out.pop_back();
+    if (out.size() > 28)
+        out.resize(28);
+    return out;
+}
+
+std::string profile_file_path(const std::string &name) {
+    return P("/data/kbm/profiles/" + name + ".ini");
+}
+
+bool profile_exists(const std::string &name) {
+    FILE *f = fopen(profile_file_path(name).c_str(), "rb");
+    if (!f)
+        return false;
+    fclose(f);
+    return true;
+}
+
+std::string unique_profile_name(const std::string &base) {
+    if (!profile_exists(base))
+        return base;
+    for (int n = 1; n < 1000; n++) {
+        char suffix[16];
+        snprintf(suffix, sizeof(suffix), " (%d)", n);
+        std::string trimmed = base;
+        if (trimmed.size() + strlen(suffix) > 28)
+            trimmed.resize(28 - strlen(suffix));
+        std::string candidate = trimmed + suffix;
+        if (!profile_exists(candidate))
+            return candidate;
+    }
+    return base;
+}
+
+void refresh_profiles() {
+    mkdir(P(DIR).c_str(), 0777);
+    mkdir(P("/data/kbm/profiles").c_str(), 0777);
+    std::string prevName = (g_profSel >= 0 && g_profSel < static_cast<int>(g_profiles.size())) ? g_profiles[g_profSel].name : "";
+    g_profiles.clear();
+    DIR *dir = opendir(P("/data/kbm/profiles").c_str());
+    if (dir) {
+        struct dirent *ent;
+        while ((ent = readdir(dir)) != nullptr) {
+            std::string fn = ent->d_name;
+            if (fn.size() > 4 && fn.substr(fn.size() - 4) == ".ini") {
+                ProfileEntry pe;
+                pe.name = fn.substr(0, fn.size() - 4);
+                std::string raw;
+                if (read_text(profile_file_path(pe.name), raw, 16384)) {
+                    Settings tmp;
+                    default_settings(&tmp);
+                    parse_settings(raw.c_str(), &tmp, 0);
+                    pe.cm = tmp.v[S_CM360];
+                    int cnt = 0;
+                    for (int t = 0; t < T_COUNT; t++)
+                        if (tmp.bind[t][0] != 0)
+                            cnt++;
+                    pe.binds = cnt;
+                }
+                g_profiles.push_back(pe);
+            }
+        }
+        closedir(dir);
+    }
+    std::sort(g_profiles.begin(), g_profiles.end(), [](const ProfileEntry &a, const ProfileEntry &b) { return a.name < b.name; });
+    g_profSel = 0;
+    for (int i = 0; i < static_cast<int>(g_profiles.size()); i++) {
+        if (g_profiles[i].name == prevName) {
+            g_profSel = i;
+            break;
+        }
+    }
+    g_profScroll = std::max(0, std::min(g_profScroll, std::max(0, static_cast<int>(g_profiles.size()) - 7)));
+}
+
+void write_profile_exact(const std::string &name, bool isOverwrite) {
+    static char buf[16384];
+    const int n = format_settings(&g_set, buf, sizeof(buf));
+    if (n <= 0)
+        return;
+    mkdir(P(DIR).c_str(), 0777);
+    mkdir(P("/data/kbm/profiles").c_str(), 0777);
+    if (write_atomic(profile_file_path(name), std::string(buf, static_cast<size_t>(n)))) {
+        g_loadedProfile = name;
+        refresh_profiles();
+        for (int i = 0; i < static_cast<int>(g_profiles.size()); i++) {
+            if (g_profiles[i].name == name) {
+                g_profSel = i;
+                break;
+            }
+        }
+        toast(isOverwrite ? ("Saved changes to " + name) : ("Saved new profile: " + name));
+    } else {
+        toast("Couldn't save profile", true);
+    }
+}
+
+void save_new_named_profile(const std::string &rawName) {
+    std::string clean = sanitize_profile_name(rawName);
+    if (clean.empty()) {
+        toast("Enter a profile name first", true);
+        return;
+    }
+    std::string finalName = unique_profile_name(clean);
+    write_profile_exact(finalName, false);
+}
+
+void load_selected_profile() {
+    if (g_profiles.empty() || g_profSel < 0 || g_profSel >= static_cast<int>(g_profiles.size())) {
+        toast("Select a profile first", true);
+        return;
+    }
+    const std::string &nm = g_profiles[g_profSel].name;
+    std::string raw;
+    if (!read_text(profile_file_path(nm), raw, 16384)) {
+        toast("Couldn't read profile file", true);
+        return;
+    }
+    default_settings(&g_set);
+    parse_settings(raw.c_str(), &g_set, 0);
+    g_saveAt = -1;
+    save_settings_now();
+    g_loadedProfile = nm;
+    toast("Loaded \"" + nm + "\" (not started)");
+}
+
+void osk_open(const std::string &initial) {
+    g_osk.back = g_focus;
+    g_osk.open = true;
+    g_osk.text = initial;
+    g_focus = -1;
+}
+
+void osk_close() {
+    g_osk.open = false;
+    g_focus = g_osk.back;
+}
+
+void save_dlg_open() {
+    g_saveDlg.back = g_focus;
+    g_saveDlg.open = true;
+    g_focus = -1;
+}
+
+void save_dlg_close() {
+    g_saveDlg.open = false;
+    g_focus = g_saveDlg.back;
 }
 
 // ---- commands to the converter ----
@@ -1988,25 +2171,239 @@ void devices() {
     hint_glyph(x, 1038, 2, "Back");
     hint_keys(x, 1038, "L1", "R1", "Switch screen");
 }
+// ---- Profiles ----
+enum {
+    ID_PROF_LOAD = 2100,
+    ID_PROF_SAVE = 2101,
+    ID_SAVE_OVERWRITE = 2110,
+    ID_SAVE_AS_NEW = 2111,
+    ID_SAVE_CANCEL = 2112,
+    ID_PROF_ROW = 2200,
+    ID_OSK_KEY = 2500
+};
+
+void profiles() {
+    header("Profiles", "Load a saved preset to inspect or edit it, or save your current bindings and mouse settings.");
+
+    // Left panel: scrollable list of saved profiles
+    const float lx = MX, ly = 176, lw = 960, lh = 796;
+    panel(lx, ly, lw, lh, 20, PANEL, BORDER);
+    text(BOLD, 22, lx + 28, ly + 44, "Saved profiles", C(TEXT));
+    char cntTxt[48];
+    snprintf(cntTxt, sizeof(cntTxt), "%d saved", static_cast<int>(g_profiles.size()));
+    text_at(REG, 17, lx + lw - 28, ly + 38, cntTxt, C(MUTED), RIGHT);
+    rect(lx + 28, ly + 66, lw - 56, 1, C(BORDER));
+
+    const int visibleRows = 7;
+    const float rowH = 92;
+    const float listTop = ly + 82;
+
+    if (g_profiles.empty()) {
+        wrap(REG, 20, lx + 28, listTop + 40, lw - 56, 28,
+             "No saved profiles yet. Press \"Save current profile\" on the right to name and save your setup.", C(MUTED), 3);
+    } else {
+        if (g_profSel < g_profScroll)
+            g_profScroll = g_profSel;
+        if (g_profSel >= g_profScroll + visibleRows)
+            g_profScroll = g_profSel - visibleRows + 1;
+
+        for (int vis = 0; vis < visibleRows && g_profScroll + vis < static_cast<int>(g_profiles.size()); vis++) {
+            const int idx = g_profScroll + vis;
+            const ProfileEntry &pe = g_profiles[idx];
+            const float ry = listTop + vis * (rowH + 8);
+            const int rowId = ID_PROF_ROW + idx;
+            const bool focused = item(rowId, lx + 24, ry, lw - 48, rowH);
+            const bool selected = (idx == g_profSel);
+            const bool isLoaded = (!g_loadedProfile.empty() && pe.name == g_loadedProfile);
+
+            if (focused)
+                g_profSel = idx;
+            if (act(rowId)) {
+                g_profSel = idx;
+                g_focus = ID_PROF_LOAD;
+            }
+
+            rrect(lx + 24, ry, lw - 48, rowH, 14, C(selected ? 0x1E2A38 : 0x18202A));
+            if (isLoaded)
+                pill(lx + lw - 44, ry + 32, "Loaded", CHIP_ON, ACCENT_HI);
+            else if (selected)
+                pill(lx + lw - 44, ry + 32, "Selected", 0x2A2F37, 0xC9D2DB);
+            text(BOLD, 23, lx + 46, ry + 38, pe.name.c_str(), C(TEXT));
+            char sub[96];
+            snprintf(sub, sizeof(sub), "%d cm/360  \xC2\xB7  %d bound controls", pe.cm, pe.binds);
+            text(REG, 17, lx + 46, ry + 68, sub, C(MUTED));
+            if (focused)
+                focus_ring(lx + 24, ry, lw - 48, rowH, 14);
+        }
+
+        if (static_cast<int>(g_profiles.size()) > visibleRows) {
+            const float trackH = visibleRows * (rowH + 8) - 8;
+            const float barH = std::max(40.0f, trackH * visibleRows / static_cast<float>(g_profiles.size()));
+            const float maxScroll = static_cast<float>(g_profiles.size() - visibleRows);
+            const float barY = listTop + (trackH - barH) * (g_profScroll / maxScroll);
+            rrect(lx + lw - 14, listTop, 6, trackH, 3, C(0x1C232D));
+            rrect(lx + lw - 14, barY, 6, barH, 3, C(ACCENT));
+        }
+    }
+
+    // Right panel: Load and Save current profile buttons
+    const float rx = lx + lw + 24, rw = MW - lw - 24;
+    panel(rx, ly, rw, lh, 20, PANEL, BORDER);
+    text(BOLD, 22, rx + 28, ly + 44, "Actions", C(TEXT));
+
+    if (!g_profiles.empty() && g_profSel >= 0 && g_profSel < static_cast<int>(g_profiles.size())) {
+        text(REG, 17, rx + 28, ly + 92, "Selected profile:", C(MUTED));
+        text(BOLD, 24, rx + 28, ly + 124, g_profiles[g_profSel].name.c_str(), C(ACCENT_HI));
+    } else {
+        text(REG, 17, rx + 28, ly + 92, "No profile selected", C(MUTED));
+    }
+
+    if (button(ID_PROF_LOAD, rx + 28, ly + 168, rw - 56, 72, "Load", true, nullptr, 24)) {
+        load_selected_profile();
+    }
+    wrap(REG, 16, rx + 28, ly + 258, rw - 56, 22,
+         "Loads keybindings and mouse settings into the app without starting the converter, so you can review or edit them first.",
+         C(MUTED), 4);
+
+    rect(rx + 28, ly + 368, rw - 56, 1, C(BORDER));
+
+    if (button(ID_PROF_SAVE, rx + 28, ly + 396, rw - 56, 72, "Save current profile", false, nullptr, 22)) {
+        if (!g_loadedProfile.empty() && profile_exists(g_loadedProfile)) {
+            save_dlg_open();
+        } else {
+            osk_open("Profile 1");
+        }
+    }
+    if (!g_loadedProfile.empty()) {
+        std::string activeInfo = "Currently editing: " + g_loadedProfile;
+        text(BOLD, 17, rx + 28, ly + 492, activeInfo.c_str(), C(ACCENT_HI));
+        wrap(REG, 16, rx + 28, ly + 520, rw - 56, 22,
+             "Choose whether to save your edits back into this profile or create a new named profile.",
+             C(MUTED), 3);
+    } else {
+        wrap(REG, 16, rx + 28, ly + 486, rw - 56, 22,
+             "Opens the on-screen keyboard to name your current bindings and mouse settings and save them.",
+             C(MUTED), 3);
+    }
+
+    footer_line();
+    float x = MX;
+    hint_glyph(x, 1038, 1, "Select");
+    hint_glyph(x, 1038, 2, "Back");
+    hint_keys(x, 1038, "L1", "R1", "Switch screen");
+    text_at(REG, 17, MX + MW, 1038, "Stored in /data/kbm/profiles/", C(DIM), RIGHT);
+}
+
+void save_choice_dialog() {
+    rect(0, 0, W, H, 0xCC0A0E14);
+    const float mw = 760, mh = 390, mx = (W - mw) / 2, my = (H - mh) / 2;
+    panel(mx, my, mw, mh, 24, PANEL, BORDER);
+    text(BOLD, 30, mx + 36, my + 56, "Save profile changes", C(TEXT));
+    std::string sub = "You loaded \"" + g_loadedProfile + "\". Do you want to update it or make a new profile?";
+    wrap(REG, 19, mx + 36, my + 96, mw - 72, 26, sub.c_str(), C(MUTED), 2);
+
+    std::string btnSaveLabel = "Save changes to \"" + g_loadedProfile + "\"";
+    if (button(ID_SAVE_OVERWRITE, mx + 36, my + 168, mw - 72, 66, btnSaveLabel.c_str(), true, nullptr, 21)) {
+        std::string target = g_loadedProfile;
+        save_dlg_close();
+        write_profile_exact(target, true);
+    }
+    if (button(ID_SAVE_AS_NEW, mx + 36, my + 248, mw - 72, 66, "Make new profile", false, nullptr, 21)) {
+        std::string suggested = unique_profile_name(g_loadedProfile);
+        save_dlg_close();
+        osk_open(suggested);
+    }
+    if (button(ID_SAVE_CANCEL, mx + mw - 186, my + 328, 150, 44, "Cancel", false, nullptr, 18)) {
+        save_dlg_close();
+    }
+}
+
+void osk_dialog() {
+    rect(0, 0, W, H, 0xCC0A0E14);
+    const float mw = 1120, mh = 640, mx = (W - mw) / 2, my = (H - mh) / 2;
+    panel(mx, my, mw, mh, 24, PANEL, BORDER);
+    text(BOLD, 30, mx + 36, my + 54, "Name your new profile", C(TEXT));
+    text(REG, 18, mx + 36, my + 86, "If the name already exists, (1) will be added automatically.", C(MUTED));
+
+    rrect(mx + 36, my + 112, mw - 72, 64, 14, C(0x10161F));
+    std::string shown = g_osk.text + "_";
+    text(MONO, 28, mx + 56, my + 153, shown.c_str(), C(ACCENT_HI));
+
+    static const char *ROWS[4] = {
+        "1234567890-_",
+        "QWERTYUIOP",
+        "ASDFGHJKL",
+        "ZXCVBNM"
+    };
+
+    int kid = ID_OSK_KEY;
+    for (int r = 0; r < 4; r++) {
+        const char *row = ROWS[r];
+        const int len = static_cast<int>(strlen(row));
+        const float kw = 76, kh = 64, gap = 10;
+        const float rowW = len * kw + (len - 1) * gap;
+        const float sx = mx + (mw - rowW) / 2;
+        const float sy = my + 200 + r * 76;
+        for (int c = 0; c < len; c++) {
+            char lbl[2] = {row[c], 0};
+            if (button(kid, sx + c * (kw + gap), sy, kw, kh, lbl, false, nullptr, 22)) {
+                if (g_osk.text.size() < 28)
+                    g_osk.text.push_back(row[c]);
+            }
+            kid++;
+        }
+    }
+
+    const float by = my + 516, bh = 68;
+    if (button(kid++, mx + 36, by, 180, bh, "Space", false, nullptr, 20)) {
+        if (g_osk.text.size() < 28 && !g_osk.text.empty())
+            g_osk.text.push_back(' ');
+    }
+    if (button(kid++, mx + 230, by, 190, bh, "Backspace", false, nullptr, 20)) {
+        if (!g_osk.text.empty())
+            g_osk.text.pop_back();
+    }
+    if (button(kid++, mx + 434, by, 150, bh, "Clear", false, nullptr, 20)) {
+        g_osk.text.clear();
+    }
+    if (button(kid++, mx + mw - 386, by, 165, bh, "Cancel", false, nullptr, 20)) {
+        osk_close();
+    }
+    if (button(kid++, mx + mw - 205, by, 169, bh, "Save", true, nullptr, 22)) {
+        std::string nameToSave = g_osk.text;
+        osk_close();
+        save_new_named_profile(nameToSave);
+    }
+}
 
 // ---- one frame ----
 void draw_all() {
     clear(BG);
     sidebar();
     g_items.clear();
-    g_register = !g_rb.open;
+    g_register = !g_rb.open && !g_saveDlg.open && !g_osk.open;
     switch (g_screen) {
     case HOME: home(); break;
     case BINDINGS: bindings(); break;
     case MOUSE: mouse_screen(); break;
     case TESTER: tester(); break;
     case DEVICES: devices(); break;
+    case PROFILES: profiles(); break;
     default: break;
     }
     if (g_rb.open) {
         g_register = true;
         rebind_dialog();
     }
+      if (g_saveDlg.open) {
+        g_register = true;
+        save_choice_dialog();
+    }
+    if (g_osk.open) {
+        g_register = true;
+        osk_dialog();
+    }
+
     toasts();
     // the focus must be on something that is there
     bool found = false;
@@ -2026,9 +2423,10 @@ bool load_assets() {
     ok = load(imDs4Test, a + "ds4_test.png") && ok;
     ok = load(imCapBind, a + "cap_bind.png") && ok;
     ok = load(imCapTest, a + "cap_test.png") && ok;
-    const char *nav[NSCREENS] = {"home", "bindings", "mouse", "keyboard", "devices"};
-    for (int i = 0; i < NSCREENS; i++)
+        const char *nav[5] = {"home", "bindings", "mouse", "keyboard", "devices"};
+    for (int i = 0; i < 5; i++)
         ok = load(imNav[i], a + "nav_" + nav[i] + ".png") && ok;
+    ok = load(imNav[PROFILES], a + "card_gamepad.png") && ok;
     ok = load(imCardKb, a + "card_keyboard.png") && ok;
     ok = load(imCardMouse, a + "card_mouse.png") && ok;
     ok = load(imCardPad, a + "card_gamepad.png") && ok;
@@ -2060,6 +2458,7 @@ bool init(const std::string &app0, const std::string &data) {
     mkdir(P(DIR).c_str(), 0777);
     const bool ok = load_assets();
     load_settings();
+    refresh_profiles();
     read_status();
     open_udp();
     return ok;
@@ -2169,7 +2568,7 @@ bool frame(const PadState &pad, double now) {
         move_focus();
 
     // screens
-    if (!g_rb.open) {
+    if (!g_rb.open && !g_saveDlg.open && !g_osk.open) {
         if (g_screen == TESTER) {
             const bool l1 = held_for(P_L1) >= 1.0, r1 = held_for(P_R1) >= 1.0, back = held_for(P_CIRCLE) >= 1.0;
             if (std::max({held_for(P_L1), held_for(P_R1), held_for(P_CIRCLE)}) > 0)
@@ -2193,6 +2592,14 @@ bool frame(const PadState &pad, double now) {
                 g_dirty = true;
             }
         }
+    }
+    if (g_saveDlg.open && pressed(P_CIRCLE)) {
+        save_dlg_close();
+        g_dirty = true;
+    }
+    if (g_osk.open && pressed(P_CIRCLE)) {
+        osk_close();
+        g_dirty = true;
     }
 
     // toasts
