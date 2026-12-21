@@ -1,0 +1,54 @@
+name: Build KBM-PS4 PKG
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout KBM-PS4
+        uses: actions/checkout@v4
+
+      - name: Install build tools & OpenOrbis
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake ninja-build clang lld llvm python3 curl git unzip xz-utils zstd
+          sudo mkdir -p /opt/pacbrew/ps4
+          gh release download v0.5.3 -R OpenOrbis/OpenOrbis-PS4-Toolchain -p "*Linux*.tar.gz" -D /tmp
+          sudo tar -xzf /tmp/*Linux*.tar.gz -C /opt/pacbrew/ps4
+          if [ ! -d /opt/pacbrew/ps4/openorbis ]; then
+            sudo mv /opt/pacbrew/ps4/OpenOrbis* /opt/pacbrew/ps4/openorbis
+          fi
+
+      - name: Setup ps4-payload-sdk & build kbm.bin
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh repo clone Scene-Collective/ps4-payload-sdk "$HOME/ps4-payload-sdk" -- --depth=1
+          cd kbm
+          PS4SDK="$HOME/ps4-payload-sdk" make
+
+      - name: Setup ps4-kit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh repo clone iHaiDeeZ/ps4-kit "$HOME/ps4-kit" -- --depth=1
+          mkdir -p "$HOME/ps4kit-build/logs" "$HOME/ps4kit-build/build" "$HOME/ps4kit-build/oelf" "$HOME/ps4kit-build/host-tools/bin"
+          export OPENORBIS=/opt/pacbrew/ps4/openorbis
+          bash "$HOME/ps4-kit/toolchain/prepare-sysroot.sh"
+          bash "$HOME/ps4-kit/toolchain/build-libcxx.sh"
+
+      - name: Build KBM-PS4 PKG
+        run: |
+          KBM_APP_VERSION=00.11 bash app/build.sh clean
+
+      - name: Upload PKG Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KBM-PS4-v00.11
+          path: out/*.pkg
