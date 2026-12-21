@@ -16,9 +16,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y curl unzip zip cmake ninja-build build-essential python3 git
           sudo mkdir -p /opt/pacbrew/ps4/openorbis
-          GH_HOST="github.com"
-          curl -fL -o /tmp/openorbis.tar.gz "https://${GH_HOST}/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.3/OpenOrbis-PS4-Toolchain-v0.5.3.tar.gz"
-          sudo tar -xzf /tmp/openorbis.tar.gz -C /opt/pacbrew/ps4/openorbis --strip-components=1 || sudo tar -xzf /tmp/openorbis.tar.gz -C /opt/pacbrew/ps4/openorbis
+          GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" gh release download -R OpenOrbis/OpenOrbis-PS4-Toolchain -p "*linux*" -p "*.tar.gz" -p "*.zip" -D /tmp
+          ARCHIVE=$(ls /tmp/OpenOrbis* | head -n1)
+           case "$ARCHIVE" in
+            *.zip) sudo unzip -q "$ARCHIVE" -d /opt/pacbrew/ps4/openorbis ;;
+            *) sudo tar -xzf "$ARCHIVE" -C /opt/pacbrew/ps4/openorbis --strip-components=1 || sudo tar -xzf "$ARCHIVE" -C /opt/pacbrew/ps4/openorbis ;;
+          esac
 
       - name: Build kbm.bin payload
         env:
