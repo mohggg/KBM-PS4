@@ -68,11 +68,17 @@ jobs:
                  printf 'int sceKernelJitCreateSharedMemory(int a, unsigned long b, int c, int *d) { return -1; }\nint sceKernelJitCreateAliasOfSharedMemory(int a, int b, int *c) { return -1; }\n' > app/src/jit_stubs.c
                  sed -i 's|src/gfx.cpp|src/gfx.cpp src/jit_stubs.c|' app/CMakeLists.txt
                  sed -i 's/-DKBM_APP_VERSION/-DPS4_KIT_NETFS=OFF -DKBM_APP_VERSION/' app/build.sh
+                 python3 - <<'PY'
+                 p = "app/src/ps4_main.cpp"
+                 s = open(p).read()
+                 s = 'extern "C" void ps4_boot_trace(const char*);\n' + s
+                 s = s.replace("int main(", 'int main_orig(').replace("int main_orig(int argc, char **argv) {", 'int main(int argc, char **argv) { ps4_boot_trace("in main");').replace("int main_orig() {", 'int main() { ps4_boot_trace("in main");')
+                 open(p, "w").write(s)
+                 PY
                  KBM_APP_VERSION=00.11 bash -x app/build.sh clean || {
                  bash -x /home/runner/ps4-kit/scripts/make-pkg.sh /home/runner/ps4kit-build/build/kbm-app/stage KBMP00001 KBM-PS4 00.11 KBMPS4APP0 /home/runner/ps4kit-build/out
             }
-                 head -n 60 /home/runner/ps4-kit/runtime/ps4_crashlog.cpp
-                 head -n 60 app/src/ps4_main.cpp
+                 tail -n +61 app/src/ps4_main.cpp
 
       - name: Upload PKG Artifact
         uses: actions/upload-artifact@v4
