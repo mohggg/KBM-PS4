@@ -48,7 +48,7 @@ jobs:
           sudo chmod -R +x /opt/pacbrew/ps4/openorbis/bin "$HOME/ps4-kit"
           if [ ! -f /opt/pacbrew/ps4/openorbis/cmake/ps4.cmake ]; then
             sudo mkdir -p /opt/pacbrew/ps4/openorbis/cmake
-            printf 'set(CMAKE_SYSTEM_NAME Generic)\nset(CMAKE_SYSTEM_PROCESSOR x86_64)\nset(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)\nset(CMAKE_C_COMPILER clang-21)\nset(CMAKE_CXX_COMPILER clang++-21)\nset(CMAKE_ASM_COMPILER clang-21)\nset(CMAKE_AR llvm-ar-21)\nset(CMAKE_RANLIB llvm-ranlib-21)\nset(CMAKE_LINKER ld.lld-21)\nset(CMAKE_C_LINK_EXECUTABLE "<CMAKE_LINKER> -L/opt/pacbrew/ps4/openorbis/lib /opt/pacbrew/ps4/openorbis/lib/crt1.o <CMAKE_C_LINK_FLAGS> <LINK_FLAGS> <OBJECTS> -o <TARGET> <LINK_LIBRARIES> -lc -lkernel")\nset(CMAKE_CXX_LINK_EXECUTABLE "<CMAKE_LINKER> -L/opt/pacbrew/ps4/openorbis/lib /opt/pacbrew/ps4/openorbis/lib/crt1.o <CMAKE_CXX_LINK_FLAGS> <LINK_FLAGS> <OBJECTS> -o <TARGET> <LINK_LIBRARIES> -lc -lkernel")\n' | sudo tee /opt/pacbrew/ps4/openorbis/cmake/ps4.cmake >/dev/null
+            printf 'set(CMAKE_SYSTEM_NAME Generic)\nset(CMAKE_SYSTEM_PROCESSOR x86_64)\nset(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)\nset(CMAKE_C_COMPILER clang-21)\nset(CMAKE_CXX_COMPILER clang++-21)\nset(CMAKE_ASM_COMPILER clang-21)\nset(CMAKE_AR llvm-ar-21)\nset(CMAKE_RANLIB llvm-ranlib-21)\nset(CMAKE_LINKER ld.lld-21)\nset(CMAKE_C_LINK_EXECUTABLE "<CMAKE_LINKER> -L/opt/pacbrew/ps4/openorbis/lib /opt/pacbrew/ps4/openorbis/lib/crt1.o /opt/pacbrew/ps4/openorbis/lib/crti.o <CMAKE_C_LINK_FLAGS> <LINK_FLAGS> <OBJECTS> -o <TARGET> <LINK_LIBRARIES> -lc -lkernel /opt/pacbrew/ps4/openorbis/lib/crtn.o")\nset(CMAKE_CXX_LINK_EXECUTABLE "<CMAKE_LINKER> -L/opt/pacbrew/ps4/openorbis/lib /opt/pacbrew/ps4/openorbis/lib/crt1.o /opt/pacbrew/ps4/openorbis/lib/crti.o <CMAKE_CXX_LINK_FLAGS> <LINK_FLAGS> <OBJECTS> -o <TARGET> <LINK_LIBRARIES> -lc -lkernel /opt/pacbrew/ps4/openorbis/lib/crtn.o")\n' | sudo tee /opt/pacbrew/ps4/openorbis/cmake/ps4.cmake >/dev/null
           fi
           bash "$HOME/ps4-kit/toolchain/prepare-sysroot.sh"
           bash "$HOME/ps4-kit/toolchain/build-libcxx.sh"
@@ -63,11 +63,7 @@ jobs:
           curl -fsSL -o /tmp/libssl1.1.deb "http://${DEB_HOST}/debian/pool/main/o/openssl/libssl1.1_1.1.1w-0+deb11u1_amd64.deb"
           sudo dpkg -i /tmp/libssl1.1.deb
           sudo dpkg -i /tmp/libssl1.1.deb
-          sudo cp -a /opt/pacbrew/ps4/openorbis/bin/linux/* /opt/pacbrew/ps4/openorbis/bin/
-          sudo mkdir -p /opt/pacbrew/ps4/openorbis/samples/piglet/sce_module /opt/pacbrew/ps4/openorbis/samples/piglet/sce_sys/about
-          find /opt/pacbrew/ps4/openorbis -name "libc.prx" -o -name "libSceFios2.prx" | xargs -I{} sudo cp -f "{}" /opt/pacbrew/ps4/openorbis/samples/piglet/sce_module/
-          find /opt/pacbrew/ps4/openorbis -name "right.sprx" | xargs -I{} sudo cp -f "{}" /opt/pacbrew/ps4/openorbis/samples/piglet/sce_sys/about/
-          ls -la /opt/pacbrew/ps4/openorbis/samples/piglet/sce_module
+          sudo cp -a /opt/pacbrew/ps4/openorbis/bin/linux/* /opt/pacbrew/ps4/openorbis/bin 
           export PATH="/opt/pacbrew/ps4/openorbis/bin/linux:$PATH"
                  python3 -c 'p="/home/runner/ps4-kit/scripts/make-pkg.sh"; s=open(p).read(); s=s.replace("--path \"$STAGE\"","-files \"$(find . -type f ! -name pkg.gp4 | sed \"s|^\\\\./||\" | tr \"\\\\n\" \" \")\"").replace("--path .","-files \"$(find . -type f ! -name pkg.gp4 | sed \"s|^\\\\./||\" | tr \"\\\\n\" \" \")\"").replace("-path .","-files \"$(find . -type f ! -name pkg.gp4 | sed \"s|^\\\\./||\" | tr \"\\\\n\" \" \")\""); open(p,"w").write(s)'
                  sed -i 's/head -40/head -40 || true/' app/build.sh
