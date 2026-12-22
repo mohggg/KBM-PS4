@@ -47,7 +47,7 @@ jobs:
           sudo apt-get install -y clang-21 lld-21 llvm-21
           sudo chmod -R +x /opt/pacbrew/ps4/openorbis/bin "$HOME/ps4-kit"
           sudo mkdir -p /opt/pacbrew/ps4/openorbis/cmake
-          printf 'set(CMAKE_SYSTEM_NAME Generic)\nset(CMAKE_SYSTEM_PROCESSOR x86_64)\nset(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)\nset(CMAKE_C_COMPILER clang-21)\nset(CMAKE_CXX_COMPILER clang++-21)\nset(CMAKE_ASM_COMPILER clang-21)\nset(CMAKE_AR llvm-ar-21)\nset(CMAKE_RANLIB llvm-ranlib-21)\nset(CMAKE_LINKER ld.lld-21)\nset(CMAKE_EXE_LINKER_FLAGS "--script /opt/pacbrew/ps4/openorbis/link.x")\nset(CMAKE_C_LINK_EXECUTABLE "<CMAKE_LINKER> -L/opt/pacbrew/ps4/openorbis/lib /opt/pacbrew/ps4/openorbis/lib/crt1.o /opt/pacbrew/ps4/openorbis/lib/crti.o <CMAKE_C_LINK_FLAGS> <LINK_FLAGS> <OBJECTS> -o <TARGET> <LINK_LIBRARIES> -lc -lkernel /opt/pacbrew/ps4/openorbis/lib/crtn.o")\nset(CMAKE_CXX_LINK_EXECUTABLE "<CMAKE_LINKER> -L/opt/pacbrew/ps4/openorbis/lib /opt/pacbrew/ps4/openorbis/lib/crt1.o /opt/pacbrew/ps4/openorbis/lib/crti.o <CMAKE_CXX_LINK_FLAGS> <LINK_FLAGS> <OBJECTS> -o <TARGET> <LINK_LIBRARIES> -lc -lkernel /opt/pacbrew/ps4/openorbis/lib/crtn.o")\n' | sudo tee /opt/pacbrew/ps4/openorbis/cmake/ps4.cmake >/dev/null
+          printf 'set(CMAKE_SYSTEM_NAME Generic)\nset(CMAKE_SYSTEM_PROCESSOR x86_64)\nset(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)\nset(CMAKE_C_COMPILER clang-21)\nset(CMAKE_CXX_COMPILER clang++-21)\nset(CMAKE_ASM_COMPILER clang-21)\nset(CMAKE_AR llvm-ar-21)\nset(CMAKE_RANLIB llvm-ranlib-21)\nset(CMAKE_LINKER ld.lld-21)\nset(CMAKE_EXE_LINKER_FLAGS "--script /opt/pacbrew/ps4/openorbis/link.x")\nset(CMAKE_C_LINK_EXECUTABLE "<CMAKE_LINKER> -L/opt/pacbrew/ps4/openorbis/lib /opt/pacbrew/ps4/openorbis/lib/crt1.o /opt/pacbrew/ps4/openorbis/lib/crti.o <CMAKE_C_LINK_FLAGS> <LINK_FLAGS> <OBJECTS> -o <TARGET> --start-group <LINK_LIBRARIES> -lc -lkernel --end-group /opt/pacbrew/ps4/openorbis/lib/crtn.o")\nset(CMAKE_CXX_LINK_EXECUTABLE "<CMAKE_LINKER> -L/opt/pacbrew/ps4/openorbis/lib /opt/pacbrew/ps4/openorbis/lib/crt1.o /opt/pacbrew/ps4/openorbis/lib/crti.o <CMAKE_CXX_LINK_FLAGS> <LINK_FLAGS> <OBJECTS> -o <TARGET> --start-group <LINK_LIBRARIES> -lc -lkernel --end-group /opt/pacbrew/ps4/openorbis/lib/crtn.o")\n' | sudo tee /opt/pacbrew/ps4/openorbis/cmake/ps4.cmake >/dev/null
           bash "$HOME/ps4-kit/toolchain/prepare-sysroot.sh"
           bash "$HOME/ps4-kit/toolchain/build-libcxx.sh"
           for lib in libsmb2.a libnfs.a libarchive.a libcurl.a libmbedtls.a libmbedx509.a libmbedcrypto.a; do
@@ -72,8 +72,8 @@ jobs:
                  KBM_APP_VERSION=00.11 bash -x app/build.sh clean || {
                  bash -x /home/runner/ps4-kit/scripts/make-pkg.sh /home/runner/ps4kit-build/build/kbm-app/stage KBMP00001 KBM-PS4 00.11 KBMPS4APP0 /home/runner/ps4kit-build/out
             }
-                 grep -n -C 25 "registerMainThread" /home/runner/ps4-kit/runtime/ps4_profile.cpp
-                 tail -n 80 /home/runner/ps4-kit/runtime/ps4_runtime.cpp
+                 head -n 80 /home/runner/ps4-kit/README.md || true
+                 ls -la /home/runner/ps4-kit/toolchain
 
       - name: Upload PKG Artifact
         uses: actions/upload-artifact@v4
