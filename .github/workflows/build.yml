@@ -72,8 +72,8 @@ jobs:
                  KBM_APP_VERSION=00.11 bash -x app/build.sh clean || {
                  bash -x /home/runner/ps4-kit/scripts/make-pkg.sh /home/runner/ps4kit-build/build/kbm-app/stage KBMP00001 KBM-PS4 00.11 KBMPS4APP0 /home/runner/ps4kit-build/out
             }
-                 llvm-symbolizer-21 --obj=/home/runner/ps4kit-build/build/kbm-app/kbm_app 0x22390 0x8a90 0x19ea0 0x297c0 0x2da50 0x4a5f0 0x5aee0
-                 sed -n '1,120p' /home/runner/ps4-kit/runtime/ps4_kstate.c
+                 grep -n -C 25 "registerMainThread" /home/runner/ps4-kit/runtime/ps4_profile.cpp
+                 tail -n 80 /home/runner/ps4-kit/runtime/ps4_runtime.cpp
 
       - name: Upload PKG Artifact
         uses: actions/upload-artifact@v4
