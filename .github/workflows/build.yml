@@ -68,12 +68,10 @@ jobs:
                  printf 'int sceKernelJitCreateSharedMemory(int a, unsigned long b, int c, int *d) { return -1; }\nint sceKernelJitCreateAliasOfSharedMemory(int a, int b, int *c) { return -1; }\n' > app/src/jit_stubs.c
                  sed -i 's|src/gfx.cpp|src/gfx.cpp src/jit_stubs.c|' app/CMakeLists.txt
                  sed -i 's/-DKBM_APP_VERSION/-DPS4_KIT_NETFS=OFF -DKBM_APP_VERSION/' app/build.sh
-                 grep -n -C 20 "system modules loaded" /home/runner/ps4-kit/runtime/ps4_runtime.cpp || true
                  KBM_APP_VERSION=00.11 bash -x app/build.sh clean || {
                  bash -x /home/runner/ps4-kit/scripts/make-pkg.sh /home/runner/ps4kit-build/build/kbm-app/stage KBMP00001 KBM-PS4 00.11 KBMPS4APP0 /home/runner/ps4kit-build/out
             }
-                 grep -n -A 40 "system modules loaded" /home/runner/ps4-kit/runtime/ps4_runtime.cpp
-                 head -n 60 app/src/ps4_main.cpp 
+                 grep -rn -C 25 "system modules loaded" /home/runner/ps4-kit/runtime/ || true
 
       - name: Upload PKG Artifact
         uses: actions/upload-artifact@v4
