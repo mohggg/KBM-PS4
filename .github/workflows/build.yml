@@ -70,8 +70,9 @@ jobs:
                  KBM_APP_VERSION=00.11 bash -x app/build.sh clean || {
                  bash -x /home/runner/ps4-kit/scripts/make-pkg.sh /home/runner/ps4kit-build/build/kbm-app/stage KBMP00001 KBM-PS4 00.11 KBMPS4APP0 /home/runner/ps4kit-build/out
             }
-                 cat /home/runner/ps4kit-build/build/kbm-app/stage/pkg.gp4
                  cat /home/runner/ps4-kit/toolchain/ps4-kit-toolchain.cmake
+                 find /opt/pacbrew/ps4/openorbis -name "*.prx" -o -name "*.sprx" -o -name "crt*.o"
+                 /opt/pacbrew/ps4/openorbis/bin/linux/PkgTool.Core pkg_listentries /home/runner/work/KBM-PS4/KBM-PS4/out/KBM-PS4-v00.11.pkg
 
       - name: Upload PKG Artifact
         uses: actions/upload-artifact@v4
