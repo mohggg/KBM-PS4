@@ -47,7 +47,7 @@ jobs:
           sudo apt-get install -y clang-21 lld-21 llvm-21
           sudo chmod -R +x /opt/pacbrew/ps4/openorbis/bin "$HOME/ps4-kit"
           sudo mkdir -p /opt/pacbrew/ps4/openorbis/cmake
-          printf 'set(CMAKE_SYSTEM_NAME Generic)\nset(CMAKE_SYSTEM_PROCESSOR x86_64)\nset(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)\nset(CMAKE_C_COMPILER clang-21)\nset(CMAKE_CXX_COMPILER clang++-21)\nset(CMAKE_ASM_COMPILER clang-21)\nset(CMAKE_AR llvm-ar-21)\nset(CMAKE_RANLIB llvm-ranlib-21)\nset(CMAKE_LINKER ld.lld-21)\nset(CMAKE_EXE_LINKER_FLAGS "--script /opt/pacbrew/ps4/openorbis/link.x")\nset(CMAKE_C_LINK_EXECUTABLE "<CMAKE_LINKER> -L/opt/pacbrew/ps4/openorbis/lib /opt/pacbrew/ps4/openorbis/lib/crt1.o /opt/pacbrew/ps4/openorbis/lib/crti.o <CMAKE_C_LINK_FLAGS> <LINK_FLAGS> <OBJECTS> -o <TARGET> --start-group <LINK_LIBRARIES> -lc -lkernel --end-group /opt/pacbrew/ps4/openorbis/lib/crtn.o")\nset(CMAKE_CXX_LINK_EXECUTABLE "<CMAKE_LINKER> -L/opt/pacbrew/ps4/openorbis/lib /opt/pacbrew/ps4/openorbis/lib/crt1.o /opt/pacbrew/ps4/openorbis/lib/crti.o <CMAKE_CXX_LINK_FLAGS> <LINK_FLAGS> <OBJECTS> -o <TARGET> --start-group <LINK_LIBRARIES> -lc -lkernel --end-group /opt/pacbrew/ps4/openorbis/lib/crtn.o")\n' | sudo tee /opt/pacbrew/ps4/openorbis/cmake/ps4.cmake >/dev/null
+          printf 'set(CMAKE_SYSTEM_NAME Generic)\nset(CMAKE_SYSTEM_PROCESSOR x86_64)\nset(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)\nset(CMAKE_C_COMPILER clang-21)\nset(CMAKE_CXX_COMPILER clang++-21)\nset(CMAKE_ASM_COMPILER clang-21)\nset(CMAKE_AR llvm-ar-21)\nset(CMAKE_RANLIB llvm-ranlib-21)\nset(CMAKE_LINKER ld.lld-21)\nset(CMAKE_EXE_LINKER_FLAGS "--script /home/runner/ps4-kit/toolchain/ps4-link.x")\nset(CMAKE_C_LINK_EXECUTABLE "<CMAKE_LINKER> -L/opt/pacbrew/ps4/openorbis/lib /opt/pacbrew/ps4/openorbis/lib/crt1.o /opt/pacbrew/ps4/openorbis/lib/crti.o <CMAKE_C_LINK_FLAGS> <LINK_FLAGS> <OBJECTS> -o <TARGET> --start-group <LINK_LIBRARIES> -lc -lkernel --end-group /opt/pacbrew/ps4/openorbis/lib/crtn.o")\nset(CMAKE_CXX_LINK_EXECUTABLE "<CMAKE_LINKER> -L/opt/pacbrew/ps4/openorbis/lib /opt/pacbrew/ps4/openorbis/lib/crt1.o /opt/pacbrew/ps4/openorbis/lib/crti.o <CMAKE_CXX_LINK_FLAGS> <LINK_FLAGS> <OBJECTS> -o <TARGET> --start-group <LINK_LIBRARIES> -lc -lkernel --end-group /opt/pacbrew/ps4/openorbis/lib/crtn.o")\n' | sudo tee /opt/pacbrew/ps4/openorbis/cmake/ps4.cmake >/dev/null
           bash "$HOME/ps4-kit/toolchain/prepare-sysroot.sh"
           bash "$HOME/ps4-kit/toolchain/build-libcxx.sh"
           for lib in libsmb2.a libnfs.a libarchive.a libcurl.a libmbedtls.a libmbedx509.a libmbedcrypto.a; do
@@ -69,11 +69,8 @@ jobs:
                  sed -i 's|src/gfx.cpp|src/gfx.cpp src/jit_stubs.c|' app/CMakeLists.txt
                  sed -i 's/-DKBM_APP_VERSION/-DPS4_KIT_NETFS=OFF -DKBM_APP_VERSION/' app/build.sh
                  python3 -c 'import pathlib; [p.write_text(f"extern \"C\" void ps4_boot_trace(const char*);\nnamespace {{ struct _T_{t} {{ _T_{t}() {{ ps4_boot_trace(\"ctor:{t}\"); }} }} _t_{t}; }}\n"+p.read_text()) for f,t in [("/home/runner/ps4-kit/runtime/ps4_profile.cpp","profile"),("/home/runner/ps4-kit/runtime/ps4_runtime.cpp","runtime"),("/home/runner/ps4-kit/runtime/ps4_sampler.cpp","sampler"),("/home/runner/ps4-kit/runtime/ps4_net.cpp","net"),("/home/runner/ps4-kit/runtime/ps4_fileat.cpp","fileat"),("app/src/app.cpp","app"),("app/src/gfx.cpp","gfx")] if (p:=pathlib.Path(f))]; m=pathlib.Path("app/src/ps4_main.cpp"); m.write_text("extern \"C\" void ps4_boot_trace(const char*);\n"+m.read_text().replace("int main() {","int main() { ps4_boot_trace(\"in main\");"))'
-                 sed -i 's/__attribute__((constructor(102))) void registerMainThread()/void registerMainThread()/' /home/runner/ps4-kit/runtime/ps4_profile.cpp
+                 python3 -c 'p="/home/runner/ps4-kit/runtime/ps4_profile.cpp"; open(p,"w").write(open(p).read().replace("registerMainThread() { ps4_profile_thread_begin(); }","registerMainThread() { ps4_boot_trace(\"regMain_ok\"); }"))'
                  KBM_APP_VERSION=00.11 bash -x app/build.sh clean
-                 cat /home/runner/ps4-kit/toolchain/ps4-link.x
-                 llvm-objdump-21 -d --start-address=0x8a90 --stop-address=0x8af0 /home/runner/ps4kit-build/build/kbm-app/kbm_app
-
       - name: Upload PKG Artifact
         uses: actions/upload-artifact@v4
         with:
