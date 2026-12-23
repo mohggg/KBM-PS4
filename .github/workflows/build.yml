@@ -71,8 +71,8 @@ jobs:
                  python3 -c 'import pathlib; [p.write_text(f"extern \"C\" void ps4_boot_trace(const char*);\nnamespace {{ struct _T_{t} {{ _T_{t}() {{ ps4_boot_trace(\"ctor:{t}\"); }} }} _t_{t}; }}\n"+p.read_text()) for f,t in [("/home/runner/ps4-kit/runtime/ps4_profile.cpp","profile"),("/home/runner/ps4-kit/runtime/ps4_runtime.cpp","runtime"),("/home/runner/ps4-kit/runtime/ps4_sampler.cpp","sampler"),("/home/runner/ps4-kit/runtime/ps4_net.cpp","net"),("/home/runner/ps4-kit/runtime/ps4_fileat.cpp","fileat"),("app/src/app.cpp","app"),("app/src/gfx.cpp","gfx")] if (p:=pathlib.Path(f))]; m=pathlib.Path("app/src/ps4_main.cpp"); m.write_text("extern \"C\" void ps4_boot_trace(const char*);\n"+m.read_text().replace("int main() {","int main() { ps4_boot_trace(\"in main\");"))'
                  python3 -c 'p="/home/runner/ps4-kit/runtime/ps4_profile.cpp"; open(p,"w").write(open(p).read().replace("registerMainThread() { ps4_profile_thread_begin(); }","registerMainThread() { ps4_boot_trace(\"regMain_ok\"); }"))'
                  KBM_APP_VERSION=00.11 bash -x app/build.sh clean
-                 cat /home/runner/ps4-kit/samples/kit-test/CMakeLists.txt
-                 cat /home/runner/ps4-kit/samples/kit-test/build.sh
+                 cat /home/runner/ps4-kit/toolchain/env.sh
+                 cat /home/runner/ps4-kit/runtime/ps4_crt1.S
       - name: Upload PKG Artifact
         uses: actions/upload-artifact@v4
         with:
