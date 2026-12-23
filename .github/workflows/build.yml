@@ -69,6 +69,7 @@ jobs:
                  sed -i 's|src/gfx.cpp|src/gfx.cpp src/jit_stubs.c|' app/CMakeLists.txt
                  sed -i 's/-DKBM_APP_VERSION/-DPS4_KIT_NETFS=OFF -DKBM_APP_VERSION/' app/build.sh
                  python3 -c 'import pathlib; [p.write_text(f"extern \"C\" void ps4_boot_trace(const char*);\nnamespace {{ struct _T_{t} {{ _T_{t}() {{ ps4_boot_trace(\"ctor:{t}\"); }} }} _t_{t}; }}\n"+p.read_text()) for f,t in [("/home/runner/ps4-kit/runtime/ps4_profile.cpp","profile"),("/home/runner/ps4-kit/runtime/ps4_runtime.cpp","runtime"),("/home/runner/ps4-kit/runtime/ps4_sampler.cpp","sampler"),("/home/runner/ps4-kit/runtime/ps4_net.cpp","net"),("/home/runner/ps4-kit/runtime/ps4_fileat.cpp","fileat"),("app/src/app.cpp","app"),("app/src/gfx.cpp","gfx")] if (p:=pathlib.Path(f))]; m=pathlib.Path("app/src/ps4_main.cpp"); m.write_text("extern \"C\" void ps4_boot_trace(const char*);\n"+m.read_text().replace("int main() {","int main() { ps4_boot_trace(\"in main\");"))'
+                 sed -i 's/__attribute__((constructor(102))) void registerMainThread()/void registerMainThread()/' /home/runner/ps4-kit/runtime/ps4_profile.cpp
                  KBM_APP_VERSION=00.11 bash -x app/build.sh clean
 
       - name: Upload PKG Artifact
