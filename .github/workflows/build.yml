@@ -72,8 +72,8 @@ jobs:
                  KBM_APP_VERSION=00.11 bash -x app/build.sh clean || {
                  bash -x /home/runner/ps4-kit/scripts/make-pkg.sh /home/runner/ps4kit-build/build/kbm-app/stage KBMP00001 KBM-PS4 00.11 KBMPS4APP0 /home/runner/ps4kit-build/out
             }
-                 head -n 80 /home/runner/ps4-kit/README.md || true
-                 ls -la /home/runner/ps4-kit/toolchain
+                 cat /home/runner/ps4-kit/toolchain/patch-crt1.sh
+                 cat /home/runner/ps4-kit/scripts/seed-build-tree.sh
 
       - name: Upload PKG Artifact
         uses: actions/upload-artifact@v4
